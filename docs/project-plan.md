@@ -207,7 +207,7 @@ Components, data flow, and the design decisions for Spray Bottle Mode and the st
 - Hosting/Cloud: none for MVP; Chrome Web Store distribution only when ready to publish.
 - Source control: Git / GitHub.
 - CI/CD: manual testing for MVP; GitHub Actions deferred to a future milestone.
-- Testing: manual test scenarios per user story for MVP; Jest unit tests for classification logic as a future milestone.
+- Testing: Jest unit tests are in scope for this delivery, covering classification logic and the timer's remaining-time calculation. Manual test scenarios cover each user story. Jest is a development dependency and does not ship in the extension.
 
 ## 21. Data Model
 

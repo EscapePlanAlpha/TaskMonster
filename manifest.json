@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "TaskMonster",
+  "version": "0.1.0",
+  "description": "A Pomodoro timer that keeps the correct time after the service worker sleeps.",
+  "permissions": ["alarms", "storage"],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "TaskMonster",
+    "default_popup": "src/popup/popup.html"
+  }
+}
