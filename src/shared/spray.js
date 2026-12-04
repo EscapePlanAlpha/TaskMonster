@@ -8,12 +8,12 @@ export const SPRAY_RESPAWN_MS = 1000;
 
 const SPRAY_LINES = [
   { level: 1, text: "A distraction bug landed on this tab." },
-  { level: 1, text: "The monster brought a spray bottle. This tab is the bug." },
+  { level: 1, text: "Norm(al) the Niner brought a spray bottle. This tab is the bug." },
   { level: 1, text: "Tiny detour. The work tab is still open." },
   { level: 1, text: "Cute window. The assignment is still waiting." },
   { level: 1, text: "Side quest. The main quest is a work tab." },
   { level: 1, text: "This can wait. Your focus block cannot." },
-  { level: 1, text: "The monster is watching this detour." },
+  { level: 1, text: "Norm(al) the Niner is watching this detour." },
   { level: 1, text: "Easy to switch back. The work tab did not move." },
   { level: 1, text: "A short wander. Wander back while the timer is warm." },
   { level: 1, text: "Snack tab. The real page is the other one." },
@@ -29,7 +29,7 @@ const SPRAY_LINES = [
   { level: 2, text: "This is a stall. Call it that." },
   { level: 2, text: "The interesting part can wait until the block ends." },
   { level: 2, text: "Refresh less. Finish more." },
-  { level: 2, text: "The monster is not impressed." },
+  { level: 2, text: "Norm(al) the Niner is not impressed." },
   { level: 2, text: "Switch back before this becomes the whole block." },
   { level: 3, text: "Nobody is coming. You are on the wrong tab. LOCK THE F*** IN." },
   { level: 3, text: "They worked doubles for this hour. You spent it here." },

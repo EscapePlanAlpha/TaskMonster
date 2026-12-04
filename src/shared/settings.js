@@ -40,5 +40,6 @@ export function sanitizeSettings(input, fallback) {
     muted: source.muted === true,
     sprayBottleEnabled: source.sprayBottleEnabled === true,
     cleanLanguage: source.cleanLanguage === true,
+    autoStartNextPhase: source.autoStartNextPhase === true,
   };
 }

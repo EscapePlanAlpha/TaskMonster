@@ -6,23 +6,22 @@ globalThis.__taskMonsterDialogueBooted = true;
 
 const MESSAGE_DIALOGUE = "dialogue";
 const MESSAGE_GET_STATE = "getState";
-const MESSAGE_MARK_WORK = "markWork";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const OUTLINE = "#2a1d22";
-const BODY = "#ff8faf";
-const EYE = "#fffaf3";
-const PUPIL = "#2a1d22";
-const BLUSH = "#e85a84";
+const INK = "#000";
+const PAPER = "#fff";
 
 let host = null;
 let panel = null;
 let sprayLayer = null;
 let actor = null;
 let lineEl = null;
-let button = null;
 let lastLine = "";
 let typeTimer = null;
+let cueTimer = null;
+let lastCueId = "";
+let cueLock = false;
+let exited = false;
 
 function typewrite(text) {
   if (typeTimer != null) {
@@ -44,10 +43,73 @@ function typewrite(text) {
   step();
 }
 
+function clearCueTimer() {
+  if (cueTimer != null) {
+    clearTimeout(cueTimer);
+    cueTimer = null;
+  }
+}
+
+function present(line, options) {
+  ensure();
+  panel.classList.remove("is-hidden", "leaving", "entering");
+  actor.classList.remove("annoyed", "waving");
+  if (options.enter) {
+    panel.classList.add("entering");
+  }
+  if (options.wave) {
+    actor.classList.add("waving");
+  }
+  if (line !== lastLine) {
+    lastLine = line || "";
+    typewrite(lastLine);
+  }
+  if (options.exit) {
+    cueTimer = setTimeout(() => {
+      panel.classList.add("leaving");
+      cueTimer = setTimeout(() => {
+        panel.classList.add("is-hidden");
+        panel.classList.remove("leaving");
+        exited = true;
+        cueLock = false;
+      }, 700);
+    }, 1600);
+  }
+}
+
+function playCue(message) {
+  exited = false;
+  cueLock = true;
+  if (message.cue === "focus-to-break") {
+    present(message.completeLine, { enter: false, wave: false, exit: false });
+    cueTimer = setTimeout(() => {
+      present(message.breakLine, { wave: true, exit: true });
+    }, 2600);
+    return;
+  }
+  if (message.cue === "break-start") {
+    present(message.line, { wave: true, exit: true });
+    return;
+  }
+  if (message.cue === "focus-welcome") {
+    present(message.line, { enter: true, wave: false, exit: false });
+    cueTimer = setTimeout(() => {
+      cueLock = false;
+    }, 1200);
+    return;
+  }
+  present(message.line, { enter: false, wave: false, exit: false });
+  cueLock = false;
+}
+
 function hide() {
   if (globalThis.TaskMonsterSpray) {
     globalThis.TaskMonsterSpray.setActive(sprayLayer, false, []);
   }
+  clearCueTimer();
+  cueLock = false;
+  exited = false;
+  lastCueId = "";
   if (typeTimer != null) {
     clearTimeout(typeTimer);
     typeTimer = null;
@@ -60,41 +122,18 @@ function hide() {
   sprayLayer = null;
   actor = null;
   lineEl = null;
-  button = null;
   lastLine = "";
 }
 
-function svgEl(name, attrs) {
+function svgEl(name, attrs, text) {
   const node = document.createElementNS(SVG_NS, name);
   Object.keys(attrs).forEach((key) => {
     node.setAttribute(key, attrs[key]);
   });
+  if (text) {
+    node.textContent = text;
+  }
   return node;
-}
-
-function isFilled(rows, x, y) {
-  return y >= 0 && x >= 0 && y < rows.length && x < rows[y].length && rows[y][x] === "#";
-}
-
-function paintBlob(parent, rows, originX, originY) {
-  rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x += 1) {
-      if (row[x] !== "#") {
-        continue;
-      }
-      const edge = !isFilled(rows, x - 1, y)
-        || !isFilled(rows, x + 1, y)
-        || !isFilled(rows, x, y - 1)
-        || !isFilled(rows, x, y + 1);
-      parent.append(svgEl("rect", {
-        x: originX + x,
-        y: originY + y,
-        width: 1,
-        height: 1,
-        fill: edge ? OUTLINE : BODY,
-      }));
-    }
-  });
 }
 
 function paintMask(parent, rows, originX, originY, color) {
@@ -118,64 +157,62 @@ function block(parent, x, y, width, height, fill) {
   parent.append(svgEl("rect", { x, y, width, height, fill }));
 }
 
-function addEyes(parent, x, y, pupilShift) {
-  const eyes = svgEl("g", { class: "eyes" });
-  block(eyes, x, y, 6, 6, EYE);
-  block(eyes, x + 8, y, 6, 6, EYE);
-  block(eyes, x + pupilShift, y + 2, 3, 3, PUPIL);
-  block(eyes, x + 8 + pupilShift, y + 2, 3, 3, PUPIL);
-  parent.append(eyes);
-}
+function addNorm(parent) {
+  parent.append(svgEl("title", {}, "Norm(al) the Niner"));
 
-function addMonster(parent) {
-  const body = [
-    "......##..##......",
-    "......######......",
-    "....##########....",
-    "...############...",
-    "..##############..",
-    ".################.",
-    ".################.",
-    "##################",
-    "##################",
-    "##################",
-    "##################",
-    ".################.",
-    ".################.",
-    "..##############..",
-    "...############...",
-    "....##########....",
-    "......######......",
-  ];
-  paintBlob(parent, body, 7, 6);
+  block(parent, 8, 6, 3, 4, PAPER);
+  block(parent, 21, 6, 3, 4, PAPER);
+  block(parent, 13, 8, 6, 2, PAPER);
+  block(parent, 11, 10, 10, 2, PAPER);
+  block(parent, 9, 12, 14, 12, PAPER);
+  block(parent, 11, 24, 10, 2, PAPER);
+  block(parent, 13, 26, 6, 2, PAPER);
+  block(parent, 11, 28, 4, 2, PAPER);
+  block(parent, 17, 28, 4, 2, PAPER);
 
   const happy = svgEl("g", { class: "face-happy" });
-  addEyes(happy, 10, 11, 1);
-  paintMask(happy, ["##", "##"], 9, 18, BLUSH);
-  paintMask(happy, ["##", "##"], 21, 18, BLUSH);
+  const happyEyes = svgEl("g", { class: "eyes" });
+  block(happyEyes, 11, 15, 5, 5, INK);
+  block(happyEyes, 17, 15, 5, 5, INK);
+  block(happyEyes, 12, 16, 3, 3, PAPER);
+  block(happyEyes, 18, 16, 3, 3, PAPER);
+  block(happyEyes, 14, 18, 1, 1, INK);
+  block(happyEyes, 20, 18, 1, 1, INK);
+  happy.append(happyEyes);
   const happyShut = svgEl("g", { class: "mouth mouth-shut" });
-  paintMask(happyShut, ["#......#", ".#....#.", "..####.."], 12, 19, OUTLINE);
+  paintMask(happyShut, ["#....#", ".#..#.", "..##.."], 13, 21, INK);
   const happyOpen = svgEl("g", { class: "mouth mouth-open" });
-  paintMask(happyOpen, [".######.", "#......#", ".######."], 12, 19, OUTLINE);
-  paintMask(happyOpen, ["####"], 14, 20, "#ffd0dc");
+  paintMask(happyOpen, ["######", "#....#", "######"], 13, 21, INK);
+  paintMask(happyOpen, ["####"], 14, 22, PAPER);
   happy.append(happyShut, happyOpen);
 
   const annoyed = svgEl("g", { class: "face-annoyed" });
   const annoyedEyes = svgEl("g", { class: "eyes" });
-  block(annoyedEyes, 10, 13, 6, 4, EYE);
-  block(annoyedEyes, 18, 13, 6, 4, EYE);
-  block(annoyedEyes, 10, 12, 6, 2, OUTLINE);
-  block(annoyedEyes, 18, 11, 6, 2, OUTLINE);
-  block(annoyedEyes, 13, 15, 2, 2, PUPIL);
-  block(annoyedEyes, 21, 15, 2, 2, PUPIL);
+  block(annoyedEyes, 11, 16, 5, 3, INK);
+  block(annoyedEyes, 17, 16, 5, 3, INK);
+  block(annoyedEyes, 12, 17, 3, 1, PAPER);
+  block(annoyedEyes, 18, 17, 3, 1, PAPER);
+  block(annoyedEyes, 13, 17, 1, 1, INK);
+  block(annoyedEyes, 20, 17, 1, 1, INK);
   annoyed.append(annoyedEyes);
   const annoyedShut = svgEl("g", { class: "mouth mouth-shut" });
-  paintMask(annoyedShut, ["......##", "..######", "####...."], 12, 19, OUTLINE);
+  paintMask(annoyedShut, ["....##", "..####", "###..."], 13, 21, INK);
   const annoyedOpen = svgEl("g", { class: "mouth mouth-open" });
-  paintMask(annoyedOpen, ["......##", ".######.", "####..#."], 12, 19, OUTLINE);
+  paintMask(annoyedOpen, ["....##", ".####.", "###.#."], 13, 21, INK);
   annoyed.append(annoyedShut, annoyedOpen);
 
-  parent.append(happy, annoyed);
+  const glasses = svgEl("g", { class: "glasses" });
+  block(glasses, 10, 14, 7, 1, INK);
+  block(glasses, 10, 20, 7, 1, INK);
+  block(glasses, 10, 14, 1, 7, INK);
+  block(glasses, 16, 14, 1, 7, INK);
+  block(glasses, 17, 14, 7, 1, INK);
+  block(glasses, 17, 20, 7, 1, INK);
+  block(glasses, 23, 14, 1, 7, INK);
+  block(glasses, 16, 17, 2, 1, INK);
+  const bow = svgEl("g", { class: "bow" });
+  paintMask(bow, ["#.#.#", "#####", "#.#.#"], 13, 25, INK);
+  parent.append(happy, annoyed, glasses, bow);
 }
 
 function ensure() {
@@ -317,19 +354,6 @@ function ensure() {
     "  min-height: 4.4em;",
     "  color: #fff;",
     "}",
-    "button {",
-    "  margin-top: 10px;",
-    "  border: 3px solid #fff;",
-    "  background: #000;",
-    "  color: #fff;",
-    "  font-family: inherit;",
-    "  font-size: 14px;",
-    "  line-height: 1.4;",
-    "  padding: 4px 6px;",
-    "  box-shadow: 4px 4px 0 #fff;",
-    "  cursor: pointer;",
-    "}",
-    "button:disabled { opacity: 0.45; cursor: default; box-shadow: none; }",
     "@keyframes bob {",
     "  0%, 100% { transform: translateY(0); }",
     "  50% { transform: translateY(-4px); }",
@@ -345,6 +369,17 @@ function ensure() {
     "@keyframes mouth-open {",
     "  0%, 49% { opacity: 1; }",
     "  50%, 100% { opacity: 0; }",
+    "}",
+    ".panel.leaving { transform: translateY(130%); transition: transform 0.7s steps(8, end); }",
+    ".panel.entering { animation: arrive 0.7s steps(8, end); }",
+    ".actor.waving { transform-origin: 50% 80%; animation: wave 0.4s steps(2, end) 4; }",
+    "@keyframes arrive {",
+    "  from { transform: translateY(130%); }",
+    "  to { transform: translateY(0); }",
+    "}",
+    "@keyframes wave {",
+    "  0%, 100% { transform: rotate(0deg); }",
+    "  50% { transform: rotate(-14deg); }",
     "}",
     "@keyframes spray-glitch {",
     "  0%, 78%, 100% { transform: translate(0, 0); }",
@@ -369,27 +404,13 @@ function ensure() {
     height: "96",
     "aria-hidden": "true",
   });
-  addMonster(sprite);
+  addNorm(sprite);
   actor.append(sprite);
   const copy = document.createElement("div");
   copy.className = "copy";
   lineEl = document.createElement("p");
   lineEl.className = "line";
-  button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Mark this site as work";
-  button.addEventListener("click", () => {
-    button.disabled = true;
-    chrome.runtime.sendMessage({ type: MESSAGE_MARK_WORK }, (response) => {
-      if (button) {
-        button.disabled = false;
-      }
-      if (response && response.type === MESSAGE_DIALOGUE) {
-        show(response);
-      }
-    });
-  });
-  copy.append(lineEl, button);
+  copy.append(lineEl);
   panel.append(actor, copy);
   anchor.append(panel);
   shadow.append(style, sprayLayer, anchor);
@@ -399,20 +420,41 @@ function ensure() {
 function show(message) {
   const sprayActive = Boolean(message && message.sprayActive);
   const dialogueOn = Boolean(message && message.visible);
+  if (message && message.cue && message.cueId && message.cueId !== lastCueId) {
+    lastCueId = message.cueId;
+    clearCueTimer();
+    playCue(message);
+    if (globalThis.TaskMonsterSpray) {
+      globalThis.TaskMonsterSpray.setActive(sprayLayer, sprayActive, message.sprayLines || []);
+    }
+    return;
+  }
+  if (cueLock) {
+    if (globalThis.TaskMonsterSpray) {
+      globalThis.TaskMonsterSpray.setActive(sprayLayer, sprayActive, message.sprayLines || []);
+    }
+    return;
+  }
+  if (exited && message && message.phase === "break") {
+    if (globalThis.TaskMonsterSpray) {
+      globalThis.TaskMonsterSpray.setActive(sprayLayer, false, []);
+    }
+    return;
+  }
   if (!dialogueOn && !sprayActive) {
     hide();
     return;
   }
   ensure();
+  panel.classList.remove("leaving", "entering");
   panel.classList.toggle("is-hidden", !dialogueOn);
+  actor.classList.remove("waving");
   if (dialogueOn) {
-    actor.classList.toggle("annoyed", message.classification === "non-work");
+    actor.classList.toggle("annoyed", message.classification === "non-work" && !message.cue);
     if (message.line !== lastLine) {
       lastLine = message.line || "";
       typewrite(lastLine);
     }
-    button.hidden = false;
-    button.disabled = message.classification !== "non-work";
   } else {
     lastLine = "";
     actor.classList.remove("talking");

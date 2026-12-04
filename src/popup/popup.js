@@ -6,9 +6,14 @@ const phaseEl = document.querySelector("#phase");
 const timeEl = document.querySelector("#time");
 const statusEl = document.querySelector("#status");
 const classificationEl = document.querySelector("#classification");
+const domainEl = document.querySelector("#domain");
+const markWorkButton = document.querySelector("#mark-work");
+const markNonWorkButton = document.querySelector("#mark-non-work");
 const startButton = document.querySelector("#start");
 const pauseButton = document.querySelector("#pause");
 const resetButton = document.querySelector("#reset");
+const endFocusButton = document.querySelector("#end-focus");
+const endBreakButton = document.querySelector("#end-break");
 const settingsForm = document.querySelector("#settings");
 const workDomainsField = document.querySelector("#work-domains");
 const nonWorkDomainsField = document.querySelector("#non-work-domains");
@@ -19,6 +24,7 @@ const toxicityLabel = document.querySelector("#toxicity-label");
 const muteField = document.querySelector("#mute");
 const cleanLanguageField = document.querySelector("#clean-language");
 const sprayField = document.querySelector("#spray");
+const autoStartField = document.querySelector("#auto-start");
 const saveStatus = document.querySelector("#save-status");
 
 const TOXICITY_LABELS = { 1: "Gentle", 2: "Medium", 3: "Harsh" };
@@ -34,6 +40,9 @@ function formatMs(ms) {
 }
 
 function statusText(timer) {
+  if (timer.waitingForNext) {
+    return timer.phase === "break" ? "Break complete" : "Focus complete";
+  }
   if (timer.running) {
     return "Running";
   }
@@ -62,6 +71,7 @@ function fillSettings(settings, force) {
   muteField.checked = settings.muted === true;
   cleanLanguageField.checked = settings.cleanLanguage === true;
   sprayField.checked = settings.sprayBottleEnabled === true;
+  autoStartField.checked = settings.autoStartNextPhase === true;
 }
 
 function paint() {
@@ -76,8 +86,17 @@ function paint() {
   classificationEl.textContent = snapshot.classification
     ? "This tab: " + snapshot.classification
     : "This tab: unavailable";
-  startButton.disabled = snapshot.timer.running === true;
-  pauseButton.disabled = snapshot.timer.running !== true;
+  const domain = snapshot.domain || "";
+  domainEl.hidden = domain === "";
+  domainEl.textContent = domain;
+  markWorkButton.disabled = domain === "" || snapshot.classification === "work";
+  markNonWorkButton.disabled = domain === "" || snapshot.classification === "non-work";
+  const timer = snapshot.timer;
+  const inSession = timer.running === true || timer.waitingForNext === true || timer.pausedRemainingMs != null;
+  startButton.disabled = timer.running === true;
+  pauseButton.disabled = timer.running !== true;
+  endFocusButton.disabled = !(timer.phase !== "break" && inSession);
+  endBreakButton.disabled = !(timer.phase === "break" && inSession);
 
   if (snapshot.timer.running && left === 0 && zeroCheckFor !== snapshot.timer.endTime) {
     zeroCheckFor = snapshot.timer.endTime;
@@ -85,8 +104,8 @@ function paint() {
   }
 }
 
-async function send(type) {
-  const response = await chrome.runtime.sendMessage({ type });
+async function send(type, extra) {
+  const response = await chrome.runtime.sendMessage({ type, ...(extra || {}) });
   if (!response || !response.ok || !response.timer || !response.settings) {
     statusEl.textContent = "Could not reach the timer.";
     return;
@@ -95,6 +114,7 @@ async function send(type) {
     timer: response.timer,
     settings: response.settings,
     classification: response.classification || null,
+    domain: response.domain || "",
   };
   fillSettings(response.settings);
   paint();
@@ -110,6 +130,22 @@ pauseButton.addEventListener("click", () => {
 
 resetButton.addEventListener("click", () => {
   send(MESSAGE.RESET);
+});
+
+endFocusButton.addEventListener("click", () => {
+  send(MESSAGE.END_FOCUS);
+});
+
+endBreakButton.addEventListener("click", () => {
+  send(MESSAGE.END_BREAK);
+});
+
+markWorkButton.addEventListener("click", () => {
+  send(MESSAGE.MARK_SITE, { classification: "work" });
+});
+
+markNonWorkButton.addEventListener("click", () => {
+  send(MESSAGE.MARK_SITE, { classification: "non-work" });
 });
 
 toxicityField.addEventListener("input", () => {
@@ -130,6 +166,7 @@ settingsForm.addEventListener("submit", async (event) => {
       muted: muteField.checked,
       cleanLanguage: cleanLanguageField.checked,
       sprayBottleEnabled: sprayField.checked,
+      autoStartNextPhase: autoStartField.checked,
     },
   });
   if (!response || !response.ok || !response.settings) {
@@ -140,6 +177,7 @@ settingsForm.addEventListener("submit", async (event) => {
     timer: response.timer,
     settings: response.settings,
     classification: response.classification || null,
+    domain: response.domain || "",
   };
   fillSettings(response.settings, true);
   paint();

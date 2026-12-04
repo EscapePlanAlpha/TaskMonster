@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TaskMonster",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "A Pomodoro timer that reacts when the active tab is work or not.",
   "permissions": ["alarms", "storage", "tabs"],
   "host_permissions": ["http://*/*", "https://*/*"],

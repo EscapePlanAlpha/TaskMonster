@@ -14,10 +14,12 @@ export const MESSAGE = {
   START: "start",
   PAUSE: "pause",
   RESET: "reset",
-  MARK_WORK: "markWork",
+  MARK_SITE: "markSite",
   DIALOGUE: "dialogue",
   UPDATE_SETTINGS: "updateSettings",
   DISMISS_SPRAY: "dismissSpray",
+  END_FOCUS: "endFocus",
+  END_BREAK: "endBreak",
 };
 
 export const DEFAULT_WORK_DOMAINS = [
@@ -39,6 +41,7 @@ export function defaultTimer() {
     endTime: null,
     running: false,
     pausedRemainingMs: null,
+    waitingForNext: false,
     streakCount: 0,
   };
 }
@@ -53,6 +56,7 @@ export function defaultSettings() {
     breakDurationMinutes: 5,
     sprayBottleEnabled: false,
     cleanLanguage: false,
+    autoStartNextPhase: false,
   };
 }
 

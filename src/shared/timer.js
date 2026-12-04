@@ -22,6 +22,7 @@ function normalize(timer) {
     pausedRemainingMs: Number.isFinite(timer.pausedRemainingMs)
       ? Math.max(0, timer.pausedRemainingMs)
       : null,
+    waitingForNext: timer.waitingForNext === true,
     streakCount,
   };
 }
@@ -33,12 +34,16 @@ function idle(phase, streakCount) {
     endTime: null,
     running: false,
     pausedRemainingMs: null,
+    waitingForNext: false,
     streakCount,
   };
 }
 
 export function remainingMs(timer, settings, now) {
   const state = normalize(timer);
+  if (state.waitingForNext) {
+    return 0;
+  }
   if (!state.running && state.pausedRemainingMs != null) {
     return state.pausedRemainingMs;
   }
@@ -61,6 +66,7 @@ function advance(timer, settings, now) {
           endTime: breakEnd,
           running: true,
           pausedRemainingMs: null,
+          waitingForNext: false,
           streakCount,
         },
         alarmWhen: breakEnd,
@@ -79,6 +85,7 @@ function advance(timer, settings, now) {
         endTime: focusEnd,
         running: true,
         pausedRemainingMs: null,
+        waitingForNext: false,
         streakCount: timer.streakCount,
       },
       alarmWhen: focusEnd,
@@ -95,7 +102,85 @@ export function reconcile(timer, settings, now) {
       alarmWhen: state.running && state.endTime != null ? state.endTime : null,
     };
   }
+  if (!settings || settings.autoStartNextPhase !== true) {
+    const completedFocus = state.phase !== PHASE_BREAK;
+    return {
+      timer: {
+        phase: state.phase,
+        startTime: null,
+        endTime: null,
+        running: false,
+        pausedRemainingMs: null,
+        waitingForNext: true,
+        streakCount: completedFocus ? state.streakCount + 1 : state.streakCount,
+      },
+      alarmWhen: null,
+    };
+  }
   return advance(state, settings, now);
+}
+
+function beginPhase(phase, streakCount, settings, now) {
+  const span = durationMs(settings, phase);
+  const endTime = now + span;
+  return {
+    timer: {
+      phase,
+      startTime: now,
+      endTime,
+      running: true,
+      pausedRemainingMs: null,
+      waitingForNext: false,
+      streakCount,
+    },
+    alarmWhen: endTime,
+  };
+}
+
+export function finishFocus(timer, settings, now) {
+  const { timer: current } = reconcile(timer, settings, now);
+  if (current.phase === PHASE_BREAK) {
+    return {
+      timer: current,
+      alarmWhen: current.running && current.endTime != null ? current.endTime : null,
+    };
+  }
+  const inSession = current.running || current.waitingForNext || current.pausedRemainingMs != null;
+  const streakCount = current.waitingForNext || !inSession
+    ? current.streakCount
+    : current.streakCount + 1;
+  return beginPhase(PHASE_BREAK, streakCount, settings, now);
+}
+
+export function finishBreak(timer, settings, now) {
+  const { timer: current } = reconcile(timer, settings, now);
+  if (current.phase !== PHASE_BREAK) {
+    return {
+      timer: current,
+      alarmWhen: current.running && current.endTime != null ? current.endTime : null,
+    };
+  }
+  return beginPhase(PHASE_FOCUS, current.streakCount, settings, now);
+}
+
+export function phaseCue(before, after) {
+  const from = normalize(before || {});
+  const to = normalize(after || {});
+  if (from.waitingForNext && to.waitingForNext && from.phase === to.phase) {
+    return null;
+  }
+  const leftFocus = from.phase !== PHASE_BREAK && (from.running || from.waitingForNext || from.pausedRemainingMs != null);
+  const leftBreak = from.phase === PHASE_BREAK && (from.running || from.waitingForNext || from.pausedRemainingMs != null);
+  if (leftFocus && to.phase === PHASE_BREAK && to.running) {
+    return from.waitingForNext ? "break-start" : "focus-to-break";
+  }
+  if (leftFocus && to.waitingForNext && to.phase !== PHASE_BREAK) {
+    return "focus-complete";
+  }
+  if (leftBreak && to.phase !== PHASE_BREAK && to.running) {
+    return "focus-welcome";
+  }
+  return null;
 }
 
 export function startTimer(timer, settings, now) {
@@ -111,6 +196,7 @@ export function startTimer(timer, settings, now) {
       ...current,
       running: true,
       pausedRemainingMs: null,
+      waitingForNext: false,
       startTime: now,
       endTime,
     },
@@ -128,6 +214,7 @@ export function pauseTimer(timer, settings, now) {
       ...current,
       running: false,
       pausedRemainingMs: Math.max(0, current.endTime - now),
+      waitingForNext: false,
       startTime: null,
       endTime: null,
     },

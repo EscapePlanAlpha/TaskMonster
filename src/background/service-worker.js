@@ -1,5 +1,5 @@
 import { classifyDomain, domainFromUrl, siteKey, normalizeDomain } from "../shared/classify.js";
-import { nextDialogueLine } from "../shared/lines.js";
+import { nextDialogueLine, takeLine, transitionLines } from "../shared/lines.js";
 import { sanitizeSettings } from "../shared/settings.js";
 import { sprayLinesFor } from "../shared/spray.js";
 import {
@@ -12,11 +12,45 @@ import {
   defaultStats,
   defaultTimer,
 } from "../shared/schema.js";
-import { pauseTimer, reconcile, resetTimer, startTimer } from "../shared/timer.js";
+import { finishBreak, finishFocus, pauseTimer, phaseCue, reconcile, resetTimer, startTimer } from "../shared/timer.js";
 import { watchTabChanges } from "./tabs.js";
 
 let queue = Promise.resolve();
 let dialogueState = null;
+let activeCue = null;
+let waitingLine = "";
+const cueDecks = {};
+
+function drawCueLine(moment) {
+  const next = takeLine(transitionLines(moment), cueDecks[moment] || []);
+  cueDecks[moment] = next.deck;
+  return next.line;
+}
+
+function rememberCue(before, after) {
+  const kind = phaseCue(before, after);
+  if (!kind) {
+    return;
+  }
+  if (kind === "focus-to-break") {
+    waitingLine = "";
+    activeCue = {
+      id: String(Date.now()),
+      kind,
+      completeLine: drawCueLine("focus-complete"),
+      breakLine: drawCueLine("break-start"),
+    };
+    return;
+  }
+  if (kind === "focus-complete") {
+    waitingLine = drawCueLine("focus-complete");
+    activeCue = { id: "wait-" + after.streakCount, kind, line: waitingLine };
+    return;
+  }
+  waitingLine = "";
+  const moment = kind === "break-start" ? "break-start" : "focus-welcome";
+  activeCue = { id: String(Date.now()), kind, line: drawCueLine(moment) };
+}
 
 function enqueue(task) {
   const run = queue.then(task, task);
@@ -99,15 +133,34 @@ async function publishTab(tab) {
   const domain = tab && tab.url ? domainFromUrl(tab.url) : null;
   const classification = domain ? classifyDomain(domain, settings, overrides) : null;
   const active = !tab || tab.active !== false;
-  const visible = active
-    && timer.phase === "focus"
-    && timer.running === true
-    && settings.muted !== true
-    && classification != null;
+  const focusWaiting = timer.waitingForNext === true && timer.phase !== "break";
+  if (focusWaiting && !waitingLine) {
+    waitingLine = drawCueLine("focus-complete");
+    activeCue = { id: "wait-" + timer.streakCount, kind: "focus-complete", line: waitingLine };
+  }
+  if (!focusWaiting && activeCue && activeCue.kind === "focus-complete") {
+    activeCue = null;
+    waitingLine = "";
+  }
+  let cue = null;
+  if (active && settings.muted !== true && classification != null) {
+    cue = activeCue;
+    if (cue && cue.kind !== "focus-complete") {
+      activeCue = null;
+    }
+  }
+  const visible = cue != null
+    || (active
+      && settings.muted !== true
+      && classification != null
+      && timer.phase === "focus"
+      && timer.running === true
+      && timer.waitingForNext !== true);
   const sprayActive = active
     && settings.sprayBottleEnabled === true
     && timer.phase === "focus"
     && timer.running === true
+    && timer.waitingForNext !== true
     && classification === "non-work";
   await chrome.alarms.clear(SPRAY_ALARM_NAME);
   const dialogue = {
@@ -115,14 +168,21 @@ async function publishTab(tab) {
     visible,
     classification,
     domain,
-    line: visible
-      ? (dialogueState = nextDialogueLine(dialogueState, {
-        classification,
-        domain,
-        toxicityLevel: settings.toxicityLevel,
-        cleanLanguage: settings.cleanLanguage === true,
-      })).line
-      : "",
+    phase: timer.phase,
+    cue: cue ? cue.kind : "",
+    cueId: cue ? cue.id : "",
+    line: cue && cue.line
+      ? cue.line
+      : visible
+        ? (dialogueState = nextDialogueLine(dialogueState, {
+          classification,
+          domain,
+          toxicityLevel: settings.toxicityLevel,
+          cleanLanguage: settings.cleanLanguage === true,
+        })).line
+        : "",
+    completeLine: cue && cue.completeLine ? cue.completeLine : "",
+    breakLine: cue && cue.breakLine ? cue.breakLine : "",
     sprayActive,
     sprayLines: sprayActive ? sprayLinesFor(settings.toxicityLevel, settings.cleanLanguage === true) : [],
   };
@@ -137,8 +197,12 @@ async function publishTab(tab) {
   return dialogue;
 }
 
-async function saveWorkOverride(sender) {
-  const tab = sender && sender.tab;
+async function saveSiteOverride(sender, classification) {
+  const assigned = classification === "non-work" ? "non-work" : classification === "work" ? "work" : null;
+  if (!assigned) {
+    return;
+  }
+  const tab = await tabFor(sender);
   const domain = tab && domainFromUrl(tab.url);
   if (!domain) {
     return;
@@ -148,13 +212,13 @@ async function saveWorkOverride(sender) {
   const next = (Array.isArray(overrides) ? overrides : []).filter((entry) => {
     return normalizeDomain(entry && entry.domain) !== key;
   });
-  next.push({ domain: key, userAssignedClassification: "work" });
+  next.push({ domain: key, userAssignedClassification: assigned });
   await chrome.storage.local.set({ [STORAGE_KEYS.overrides]: next });
 }
 
 async function handleMessage(message, sender) {
-  if (message && message.type === MESSAGE.MARK_WORK) {
-    await saveWorkOverride(sender);
+  if (message && message.type === MESSAGE.MARK_SITE) {
+    await saveSiteOverride(sender, message && message.classification);
   }
   if (message && message.type === MESSAGE.UPDATE_SETTINGS) {
     const { settings: current } = await readStored();
@@ -164,7 +228,7 @@ async function handleMessage(message, sender) {
   const { timer, settings } = await readStored();
   const now = Date.now();
   let result = null;
-  if (!message || message.type === MESSAGE.GET_STATE || message.type === MESSAGE.MARK_WORK || message.type === MESSAGE.UPDATE_SETTINGS) {
+  if (!message || message.type === MESSAGE.GET_STATE || message.type === MESSAGE.MARK_SITE || message.type === MESSAGE.UPDATE_SETTINGS) {
     result = reconcile(timer, settings, now);
   } else if (message.type === MESSAGE.START) {
     result = startTimer(timer, settings, now);
@@ -172,6 +236,15 @@ async function handleMessage(message, sender) {
     result = pauseTimer(timer, settings, now);
   } else if (message.type === MESSAGE.RESET) {
     result = resetTimer(timer);
+    activeCue = null;
+    waitingLine = "";
+  } else if (message.type === MESSAGE.END_FOCUS) {
+    result = finishFocus(timer, settings, now);
+  } else if (message.type === MESSAGE.END_BREAK) {
+    result = finishBreak(timer, settings, now);
+  }
+  if (result) {
+    rememberCue(timer, result.timer);
   }
   if (!result) {
     return null;

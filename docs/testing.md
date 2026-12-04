@@ -121,7 +121,7 @@ Use this checklist during extension QA in Chrome. Mark each story result as pass
 ### Story 5: Toxicity slider, mute, clean language
 
 - [ ] Set toxicity to gentle/medium/harsh and confirm line tone changes.
-- [ ] Enable `Mute the character`: dialogue hides.
+- [ ] Enable `Mute Norm(al) the Niner`: dialogue hides.
 - [ ] Disable mute: dialogue returns.
 - [ ] On harsh, enable `Clean language`: censored-profanity harsh lines no longer appear.
 - Result: [ ] Pass [ ] Fail

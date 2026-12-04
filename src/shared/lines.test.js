@@ -7,6 +7,7 @@ import {
   mockingLines,
   nextDialogueLine,
   takeLine,
+  transitionLines,
 } from "./lines.js";
 
 function drawAll(bank) {
@@ -121,5 +122,24 @@ describe("toxicity line selection", () => {
     expect(defaultSettings().cleanLanguage).toBe(false);
     expect(sanitizeSettings({ cleanLanguage: true }).cleanLanguage).toBe(true);
     expect(sanitizeSettings({}).cleanLanguage).toBe(false);
+    expect(defaultSettings().autoStartNextPhase).toBe(false);
+    expect(sanitizeSettings({ autoStartNextPhase: true }).autoStartNextPhase).toBe(true);
+    expect(sanitizeSettings({}).autoStartNextPhase).toBe(false);
+  });
+
+  test("phase transition lines are encouraging and ten each", () => {
+    ["focus-complete", "break-start", "focus-welcome"].forEach((moment) => {
+      const bank = transitionLines(moment);
+      expect(bank.length).toBe(10);
+      const pass = drawAll(bank);
+      expect(new Set(pass.seen).size).toBe(10);
+      bank.forEach((line) => {
+        expect(containsCensoredProfanity(line)).toBe(false);
+        expect(mockingLines(3).indexOf(line)).toBe(-1);
+      });
+    });
+    expect(transitionLines("focus-complete").indexOf("You LOCKED IN. Session complete.") >= 0).toBe(true);
+    expect(transitionLines("break-start").indexOf("Enjoy your break. You earned it. See you soon.") >= 0).toBe(true);
+    expect(transitionLines("focus-welcome").indexOf("I'm back. Let's get to work.") >= 0).toBe(true);
   });
 });

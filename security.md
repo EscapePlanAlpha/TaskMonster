@@ -6,7 +6,7 @@ The MVP runs entirely on the device. It has no accounts and no server.
 
 ## Classification stays on the domain
 
-Work and non-work decisions use the tab's domain, compared with the user's allowlist, blocklist, and manual overrides. The extension does not read page content, form fields, or selected text. That keeps the permission list small at install time and keeps the privacy footprint limited to domains the user chose to classify.
+Work and non-work decisions use the tab's domain, compared with the user's allowlist, blocklist, and manual overrides. The user sets an override from the toolbar popup, which shows the current domain and the buttons `Mark this site as work` and `Mark as non-work`. The content script does not draw those buttons on the page. The extension does not read page content, form fields, or selected text. That keeps the permission list small at install time and keeps the privacy footprint limited to domains the user chose to classify.
 
 ## Nothing leaves the device
 
@@ -50,7 +50,7 @@ Spray Bottle Mode is a joke the user turns on. It defaults to off.
 
 When it is on, pop-ups appear only during a focus session, and only on a tab classified as non-work. The content script draws them in the page.
 
-They are retro-inspired fake virus windows that are obviously part of TaskMonster. The look is a chunky 1990s pixel window: a title bar such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`, neon colors, the TaskMonster monster icon, a slight glitch or shake, the bundled pixel font, and a close button labeled as a close control. A glance should read as a TaskMonster gag, not as a warning from the computer.
+They are retro-inspired fake virus windows that are obviously part of TaskMonster. The look is a chunky 1990s pixel window: a title bar such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`, neon colors, the Norm(al) the Niner icon, a slight glitch or shake, the bundled pixel font, and a close button labeled as a close control. A glance should read as a TaskMonster gag, not as a warning from the computer.
 
 Required:
 

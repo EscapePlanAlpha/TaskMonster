@@ -18,7 +18,7 @@ Keep this layout once code exists:
 
 - `src/background/` — timer, alarms, classification, messaging
 - `src/content/` — dialogue overlay, Spray Bottle Mode
-- `src/popup/` — timer controls, settings, toxicity slider, stats dashboard
+- `src/popup/` — timer controls, settings, toxicity slider, mark-as-work and mark-as-non-work for the current domain, stats dashboard
 - `src/shared/` — storage schema, message types, dialogue line bank
 - `assets/` — original art only
 - `docs/` — project plan and extracted figures
@@ -49,6 +49,7 @@ Never add Undertale sprites, fonts, audio, names, dialogue, or other copyrighted
 Follow [security.md](security.md).
 
 - Classify by domain only. Do not read page content.
+- Reclassify the current domain from the toolbar popup only. Do not put `Mark this site as work` or `Mark as non-work` in a content script or on the page.
 - Do not send browsing data off the device. Do not store page content or a URL history for stats.
 - No `eval`, no inline scripts, no remote code.
 - Dialogue and Spray Bottle UI render inside a closed Shadow DOM.
@@ -57,7 +58,7 @@ Follow [security.md](security.md).
 
 Optional setting, default off. During focus, on a non-work tab, retro-inspired fake virus windows appear on the page and multiply over time up to a hard cap. The content script paces them with short timeouts. The service worker only turns the effect on or off.
 
-- They must look obviously like TaskMonster: chunky pixel windows, neon colors, the monster icon, a slight glitch or shake, and titles such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`.
+- They must look obviously like TaskMonster: chunky pixel windows, neon colors, the Norm(al) the Niner icon, a slight glitch or shake, and titles such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`.
 - Never imitate a real operating system, Windows dialog, Defender, antivirus scanner, system font, or browser-security warning. No real product names or logos.
 - Never claim the real computer, files, or accounts are at risk. Do not say the machine is infected, that files will be deleted, that an account is locked, or that the user must call a number, click a link, or install anything.
 - Each pop-up is closeable.

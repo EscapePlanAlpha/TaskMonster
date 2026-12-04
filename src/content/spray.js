@@ -66,27 +66,26 @@ function svgRect(parent, x, y, width, height, fill) {
   parent.append(node);
 }
 
-function monsterIcon() {
+function normIcon() {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 18 18");
   svg.setAttribute("class", "spray-icon");
   svg.setAttribute("aria-hidden", "true");
-  svgRect(svg, 5, 1, 8, 2, "#2a1d22");
-  svgRect(svg, 3, 3, 12, 2, "#2a1d22");
-  svgRect(svg, 2, 5, 14, 8, "#2a1d22");
-  svgRect(svg, 3, 13, 12, 2, "#2a1d22");
-  svgRect(svg, 5, 15, 8, 2, "#2a1d22");
-  svgRect(svg, 6, 2, 6, 2, "#ff8faf");
-  svgRect(svg, 4, 4, 10, 2, "#ff8faf");
-  svgRect(svg, 3, 6, 12, 6, "#ff8faf");
-  svgRect(svg, 4, 12, 10, 2, "#ff8faf");
-  svgRect(svg, 6, 14, 6, 1, "#ff8faf");
-  svgRect(svg, 5, 6, 3, 3, "#fffaf3");
-  svgRect(svg, 10, 6, 3, 3, "#fffaf3");
-  svgRect(svg, 6, 7, 2, 2, "#2a1d22");
-  svgRect(svg, 11, 7, 2, 2, "#2a1d22");
-  svgRect(svg, 7, 11, 4, 1, "#2a1d22");
-  svgRect(svg, 8, 12, 2, 1, "#2a1d22");
+  const title = document.createElementNS(SVG_NS, "title");
+  title.textContent = "Norm(al) the Niner";
+  svg.append(title);
+  svgRect(svg, 3, 2, 2, 2, "#fff");
+  svgRect(svg, 12, 2, 2, 2, "#fff");
+  svgRect(svg, 5, 4, 7, 10, "#fff");
+  svgRect(svg, 4, 6, 1, 4, "#000");
+  svgRect(svg, 4, 6, 4, 1, "#000");
+  svgRect(svg, 4, 9, 4, 1, "#000");
+  svgRect(svg, 7, 6, 1, 4, "#000");
+  svgRect(svg, 9, 6, 4, 1, "#000");
+  svgRect(svg, 12, 6, 1, 4, "#000");
+  svgRect(svg, 9, 9, 4, 1, "#000");
+  svgRect(svg, 7, 7, 2, 1, "#000");
+  svgRect(svg, 6, 11, 5, 1, "#000");
   return svg;
 }
 
@@ -126,7 +125,7 @@ function buildCard(text) {
     }, SPRAY_RESPAWN_MS);
   });
 
-  bar.append(monsterIcon(), title, close);
+  bar.append(normIcon(), title, close);
   card.append(bar, copy);
   return card;
 }

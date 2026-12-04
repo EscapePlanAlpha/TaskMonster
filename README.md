@@ -2,7 +2,9 @@
 
 ## 1) Project Overview
 
-TaskMonster is a Chrome extension (Manifest V3) that combines a Pomodoro timer with an in-page character that reacts to tab behavior during focus sessions.
+TaskMonster is a Chrome extension (Manifest V3) that combines a Pomodoro timer with an in-page character, Norm(al) the Niner, that reacts to tab behavior during focus sessions.
+
+The name Norm(al) the Niner is a student parody for a non-commercial class project. It is based on Norm the Niner, the UNC Charlotte mascot. The pixel art is an original black-and-white nerdy monster and is not the official mascot.
 
 Main features:
 

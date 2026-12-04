@@ -12,10 +12,19 @@
       <p id="time" aria-live="polite">--:--</p>
       <p id="status">Ready</p>
       <p id="classification">This tab: unavailable</p>
+      <p id="domain" hidden></p>
+      <div class="site-controls">
+        <button type="button" id="mark-work" disabled>Mark this site as work</button>
+        <button type="button" id="mark-non-work" disabled>Mark as non-work</button>
+      </div>
       <div class="controls">
         <button type="button" id="start">Start</button>
         <button type="button" id="pause">Pause</button>
         <button type="button" id="reset">Reset</button>
+      </div>
+      <div class="phase-controls">
+        <button type="button" id="end-focus">End focus (start break)</button>
+        <button type="button" id="end-break">End break (start focus)</button>
       </div>
       <form id="settings">
         <h2>Settings</h2>
@@ -36,7 +45,7 @@
         <input id="toxicity" type="range" min="1" max="3" step="1" value="1">
         <label class="check" for="mute">
           <input id="mute" type="checkbox">
-          Mute the character
+          Mute Norm(al) the Niner
         </label>
         <label class="check" for="clean-language">
           <input id="clean-language" type="checkbox">
@@ -45,6 +54,10 @@
         <label class="check" for="spray">
           <input id="spray" type="checkbox">
           Spray Bottle Mode
+        </label>
+        <label class="check" for="auto-start">
+          <input id="auto-start" type="checkbox">
+          Auto-start next phase
         </label>
         <button type="submit" id="save">Save settings</button>
         <p id="save-status"></p>

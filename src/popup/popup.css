@@ -13,7 +13,7 @@ body {
 main {
   box-sizing: border-box;
   width: 320px;
-  max-height: 560px;
+  max-height: 640px;
   overflow: auto;
   padding: 16px;
 }
@@ -38,10 +38,34 @@ h1 {
   letter-spacing: 0.04em;
 }
 
-.controls {
+.controls,
+.phase-controls {
   display: flex;
   gap: 8px;
   margin-top: 16px;
+}
+
+.phase-controls {
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.phase-controls button,
+.site-controls button {
+  flex: none;
+}
+
+#domain {
+  margin: 4px 0 0;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.site-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 button {

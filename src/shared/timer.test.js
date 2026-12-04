@@ -1,6 +1,9 @@
 import { defaultSettings, defaultTimer } from "./schema.js";
 import {
+  finishBreak,
+  finishFocus,
   pauseTimer,
+  phaseCue,
   reconcile,
   remainingMs,
   resetTimer,
@@ -8,7 +11,7 @@ import {
 } from "./timer.js";
 
 const MINUTE = 60 * 1000;
-const settings = defaultSettings();
+const settings = { ...defaultSettings(), autoStartNextPhase: true };
 
 describe("remaining time", () => {
   test("a fresh interval lasts the full focus duration", () => {
@@ -103,5 +106,64 @@ describe("remaining time", () => {
     expect(timer.startTime).toBe(onBreak.endTime);
     expect(alarmWhen).toBe(timer.endTime);
     expect(remainingMs(timer, settings, justAfterBreak)).toBe(25 * MINUTE - 1_000);
+  });
+
+  test("auto-start off waits at the end of focus instead of opening a break", () => {
+    const manual = defaultSettings();
+    const { timer: focus } = startTimer(defaultTimer(), manual, 0);
+    const { timer, alarmWhen } = reconcile(focus, manual, focus.endTime);
+    expect(timer.phase).toBe("focus");
+    expect(timer.running).toBe(false);
+    expect(timer.waitingForNext).toBe(true);
+    expect(timer.streakCount).toBe(1);
+    expect(alarmWhen).toBeNull();
+    expect(remainingMs(timer, manual, focus.endTime)).toBe(0);
+  });
+
+  test("end focus starts a break, and end break starts focus", () => {
+    const manual = defaultSettings();
+    const { timer: focus } = startTimer(defaultTimer(), manual, 0);
+    const ended = finishFocus(focus, manual, 10 * MINUTE);
+    expect(ended.timer.phase).toBe("break");
+    expect(ended.timer.running).toBe(true);
+    expect(ended.timer.streakCount).toBe(1);
+    const next = finishBreak(ended.timer, manual, ended.timer.endTime);
+    expect(next.timer.phase).toBe("focus");
+    expect(next.timer.running).toBe(true);
+    expect(phaseCue(focus, ended.timer)).toBe("focus-to-break");
+    expect(phaseCue(ended.timer, next.timer)).toBe("focus-welcome");
+  });
+
+  test("a finished focus waits, and starting the break does not count it twice", () => {
+    const manual = defaultSettings();
+    const { timer: focus } = startTimer(defaultTimer(), manual, 0);
+    const waited = reconcile(focus, manual, focus.endTime);
+    expect(phaseCue(focus, waited.timer)).toBe("focus-complete");
+    const again = reconcile(waited.timer, manual, focus.endTime + 1000);
+    expect(again.timer.streakCount).toBe(1);
+    expect(again.timer.waitingForNext).toBe(true);
+    expect(phaseCue(waited.timer, again.timer)).toBeNull();
+    const started = finishFocus(waited.timer, manual, focus.endTime + 1000);
+    expect(started.timer.phase).toBe("break");
+    expect(started.timer.streakCount).toBe(1);
+    expect(phaseCue(waited.timer, started.timer)).toBe("break-start");
+  });
+
+  test("auto-start off waits at the end of a break", () => {
+    const manual = defaultSettings();
+    expect(manual.autoStartNextPhase).toBe(false);
+    const { timer: focus } = startTimer(defaultTimer(), manual, 0);
+    const onBreak = finishFocus(focus, manual, 0).timer;
+    const waited = reconcile(onBreak, manual, onBreak.endTime);
+    expect(waited.timer.phase).toBe("break");
+    expect(waited.timer.waitingForNext).toBe(true);
+    expect(waited.timer.running).toBe(false);
+    expect(waited.timer.streakCount).toBe(1);
+    expect(remainingMs(waited.timer, manual, onBreak.endTime)).toBe(0);
+    expect(phaseCue(onBreak, waited.timer)).toBeNull();
+    const next = finishBreak(waited.timer, manual, onBreak.endTime);
+    expect(next.timer.phase).toBe("focus");
+    expect(next.timer.running).toBe(true);
+    expect(phaseCue(waited.timer, next.timer)).toBe("focus-welcome");
   });
 });
