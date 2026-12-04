@@ -4,6 +4,7 @@ import { remainingMs } from "../shared/timer.js";
 const phaseEl = document.querySelector("#phase");
 const timeEl = document.querySelector("#time");
 const statusEl = document.querySelector("#status");
+const classificationEl = document.querySelector("#classification");
 const startButton = document.querySelector("#start");
 const pauseButton = document.querySelector("#pause");
 const resetButton = document.querySelector("#reset");
@@ -37,6 +38,9 @@ function paint() {
   phaseEl.textContent = snapshot.timer.phase === "break" ? "Break" : "Focus";
   timeEl.textContent = formatMs(left);
   statusEl.textContent = statusText(snapshot.timer);
+  classificationEl.textContent = snapshot.classification
+    ? "This tab: " + snapshot.classification
+    : "This tab: unavailable";
   startButton.disabled = snapshot.timer.running === true;
   pauseButton.disabled = snapshot.timer.running !== true;
 
@@ -52,7 +56,11 @@ async function send(type) {
     statusEl.textContent = "Could not reach the timer.";
     return;
   }
-  snapshot = { timer: response.timer, settings: response.settings };
+  snapshot = {
+    timer: response.timer,
+    settings: response.settings,
+    classification: response.classification || null,
+  };
   paint();
 }
 

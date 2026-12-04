@@ -12,7 +12,21 @@ export const MESSAGE = {
   START: "start",
   PAUSE: "pause",
   RESET: "reset",
+  MARK_WORK: "markWork",
+  DIALOGUE: "dialogue",
 };
+
+export const DEFAULT_WORK_DOMAINS = [
+  "docs.google.com",
+  "github.com",
+  "instructure.com",
+];
+
+export const DEFAULT_NON_WORK_DOMAINS = [
+  "youtube.com",
+  "reddit.com",
+  "tiktok.com",
+];
 
 export function defaultTimer() {
   return {
@@ -27,8 +41,8 @@ export function defaultTimer() {
 
 export function defaultSettings() {
   return {
-    workDomains: [],
-    nonWorkDomains: [],
+    workDomains: DEFAULT_WORK_DOMAINS.slice(),
+    nonWorkDomains: DEFAULT_NON_WORK_DOMAINS.slice(),
     toxicityLevel: 1,
     muted: false,
     focusDurationMinutes: 25,
