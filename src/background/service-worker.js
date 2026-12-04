@@ -1,10 +1,11 @@
 import { classifyDomain, domainFromUrl, siteKey, normalizeDomain } from "../shared/classify.js";
-import { pickLine } from "../shared/lines.js";
+import { nextDialogueLine } from "../shared/lines.js";
+import { sanitizeSettings } from "../shared/settings.js";
+import { sprayLinesFor } from "../shared/spray.js";
 import {
   ALARM_NAME,
-  DEFAULT_NON_WORK_DOMAINS,
-  DEFAULT_WORK_DOMAINS,
   MESSAGE,
+  SPRAY_ALARM_NAME,
   STORAGE_KEYS,
   defaultOverrides,
   defaultSettings,
@@ -15,6 +16,7 @@ import { pauseTimer, reconcile, resetTimer, startTimer } from "../shared/timer.j
 import { watchTabChanges } from "./tabs.js";
 
 let queue = Promise.resolve();
+let dialogueState = null;
 
 function enqueue(task) {
   const run = queue.then(task, task);
@@ -27,14 +29,11 @@ function enqueue(task) {
 
 function withDomainDefaults(settings) {
   const base = { ...defaultSettings(), ...settings };
-  const work = Array.isArray(base.workDomains) ? base.workDomains : [];
-  const nonWork = Array.isArray(base.nonWorkDomains) ? base.nonWorkDomains : [];
-  if (work.length === 0 && nonWork.length === 0) {
-    base.workDomains = DEFAULT_WORK_DOMAINS.slice();
-    base.nonWorkDomains = DEFAULT_NON_WORK_DOMAINS.slice();
-  } else {
-    base.workDomains = work;
-    base.nonWorkDomains = nonWork;
+  if (!Array.isArray(settings.workDomains)) {
+    base.workDomains = defaultSettings().workDomains;
+  }
+  if (!Array.isArray(settings.nonWorkDomains)) {
+    base.nonWorkDomains = defaultSettings().nonWorkDomains;
   }
   return base;
 }
@@ -51,15 +50,7 @@ async function readStored() {
     seeded[STORAGE_KEYS.timer] = defaultTimer();
   }
   const settings = withDomainDefaults(stored[STORAGE_KEYS.settings] || defaultSettings());
-  const storedSettings = stored[STORAGE_KEYS.settings];
-  const listsWereEmpty = !storedSettings
-    || (
-      Array.isArray(storedSettings.workDomains)
-      && storedSettings.workDomains.length === 0
-      && Array.isArray(storedSettings.nonWorkDomains)
-      && storedSettings.nonWorkDomains.length === 0
-    );
-  if (!storedSettings || listsWereEmpty) {
+  if (!stored[STORAGE_KEYS.settings]) {
     seeded[STORAGE_KEYS.settings] = settings;
   }
   if (!stored[STORAGE_KEYS.overrides]) {
@@ -78,10 +69,10 @@ async function readStored() {
   };
 }
 
-async function syncAlarm(when) {
-  await chrome.alarms.clear(ALARM_NAME);
+async function syncNamedAlarm(name, when) {
+  await chrome.alarms.clear(name);
   if (when != null) {
-    await chrome.alarms.create(ALARM_NAME, { when });
+    await chrome.alarms.create(name, { when });
   }
 }
 
@@ -113,14 +104,27 @@ async function publishTab(tab) {
     && timer.running === true
     && settings.muted !== true
     && classification != null;
+  const sprayActive = active
+    && settings.sprayBottleEnabled === true
+    && timer.phase === "focus"
+    && timer.running === true
+    && classification === "non-work";
+  await chrome.alarms.clear(SPRAY_ALARM_NAME);
   const dialogue = {
     type: MESSAGE.DIALOGUE,
     visible,
     classification,
     domain,
     line: visible
-      ? pickLine({ classification, streakCount: timer.streakCount, domain })
+      ? (dialogueState = nextDialogueLine(dialogueState, {
+        classification,
+        domain,
+        toxicityLevel: settings.toxicityLevel,
+        cleanLanguage: settings.cleanLanguage === true,
+      })).line
       : "",
+    sprayActive,
+    sprayLines: sprayActive ? sprayLinesFor(settings.toxicityLevel, settings.cleanLanguage === true) : [],
   };
   const canInject = tab && tab.id != null && typeof tab.url === "string" && /^https?:/i.test(tab.url);
   if (canInject) {
@@ -152,10 +156,15 @@ async function handleMessage(message, sender) {
   if (message && message.type === MESSAGE.MARK_WORK) {
     await saveWorkOverride(sender);
   }
+  if (message && message.type === MESSAGE.UPDATE_SETTINGS) {
+    const { settings: current } = await readStored();
+    const next = sanitizeSettings(message.settings, current);
+    await chrome.storage.local.set({ [STORAGE_KEYS.settings]: next });
+  }
   const { timer, settings } = await readStored();
   const now = Date.now();
   let result = null;
-  if (!message || message.type === MESSAGE.GET_STATE || message.type === MESSAGE.MARK_WORK) {
+  if (!message || message.type === MESSAGE.GET_STATE || message.type === MESSAGE.MARK_WORK || message.type === MESSAGE.UPDATE_SETTINGS) {
     result = reconcile(timer, settings, now);
   } else if (message.type === MESSAGE.START) {
     result = startTimer(timer, settings, now);
@@ -168,7 +177,7 @@ async function handleMessage(message, sender) {
     return null;
   }
   await chrome.storage.local.set({ [STORAGE_KEYS.timer]: result.timer });
-  await syncAlarm(result.alarmWhen);
+  await syncNamedAlarm(ALARM_NAME, result.alarmWhen);
   const dialogue = await publishTab(await tabFor(sender));
   return { timer: result.timer, settings, ...dialogue };
 }

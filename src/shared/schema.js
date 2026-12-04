@@ -3,9 +3,11 @@ export const STORAGE_KEYS = {
   settings: "settings",
   overrides: "overrides",
   stats: "stats",
+  spray: "spray",
 };
 
 export const ALARM_NAME = "taskmonster-phase-end";
+export const SPRAY_ALARM_NAME = "taskmonster-spray";
 
 export const MESSAGE = {
   GET_STATE: "getState",
@@ -14,6 +16,8 @@ export const MESSAGE = {
   RESET: "reset",
   MARK_WORK: "markWork",
   DIALOGUE: "dialogue",
+  UPDATE_SETTINGS: "updateSettings",
+  DISMISS_SPRAY: "dismissSpray",
 };
 
 export const DEFAULT_WORK_DOMAINS = [
@@ -48,6 +52,7 @@ export function defaultSettings() {
     focusDurationMinutes: 25,
     breakDurationMinutes: 5,
     sprayBottleEnabled: false,
+    cleanLanguage: false,
   };
 }
 

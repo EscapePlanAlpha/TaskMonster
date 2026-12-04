@@ -17,6 +17,38 @@
         <button type="button" id="pause">Pause</button>
         <button type="button" id="reset">Reset</button>
       </div>
+      <form id="settings">
+        <h2>Settings</h2>
+        <label for="work-domains">Work domains</label>
+        <textarea id="work-domains" rows="4" spellcheck="false"></textarea>
+        <label for="non-work-domains">Non-work domains</label>
+        <textarea id="non-work-domains" rows="4" spellcheck="false"></textarea>
+        <div class="durations">
+          <label for="focus-minutes">Focus minutes
+            <input id="focus-minutes" type="number" min="1" max="180" step="1">
+          </label>
+          <label for="break-minutes">Break minutes
+            <input id="break-minutes" type="number" min="1" max="180" step="1">
+          </label>
+        </div>
+        <p class="hint">Duration changes apply the next time a phase starts.</p>
+        <label for="toxicity">Toxicity <span id="toxicity-label">Gentle</span></label>
+        <input id="toxicity" type="range" min="1" max="3" step="1" value="1">
+        <label class="check" for="mute">
+          <input id="mute" type="checkbox">
+          Mute the character
+        </label>
+        <label class="check" for="clean-language">
+          <input id="clean-language" type="checkbox">
+          Clean language
+        </label>
+        <label class="check" for="spray">
+          <input id="spray" type="checkbox">
+          Spray Bottle Mode
+        </label>
+        <button type="submit" id="save">Save settings</button>
+        <p id="save-status"></p>
+      </form>
     </main>
     <script type="module" src="popup.js"></script>
   </body>

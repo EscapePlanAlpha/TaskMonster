@@ -48,18 +48,20 @@ The store does not hold page content, full URLs for the dashboard, cookies, hist
 
 Spray Bottle Mode is a joke the user turns on. It defaults to off.
 
-When it is on, pop-ups appear only during a focus session, and only on a tab classified as non-work. They are cartoon elements drawn in the page by the content script.
+When it is on, pop-ups appear only during a focus session, and only on a tab classified as non-work. The content script draws them in the page.
+
+They are retro-inspired fake virus windows that are obviously part of TaskMonster. The look is a chunky 1990s pixel window: a title bar such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`, neon colors, the TaskMonster monster icon, a slight glitch or shake, the bundled pixel font, and a close button labeled as a close control. A glance should read as a TaskMonster gag, not as a warning from the computer.
 
 Required:
 
-- Each pop-up is recognizably a joke at a glance: cartoon styling, not a system chrome look.
-- Layout and visual style must not imitate a Windows dialog, an antivirus scanner, a browser security interstitial, or any other real warning.
-- Joke "virus" wording about productivity or focus is allowed. Examples: "Your productivity is infected!", "Focus.exe has stopped working".
-- Copy must not claim the real computer, files, or accounts are at risk. It must not say the machine is infected, that files will be deleted, that an account is locked, or that the user must call a number, click a link, or install anything.
+- Each pop-up is recognizably TaskMonster at a glance: original pixel art, neon frames, and a TaskMonster title. It is not a system chrome look.
+- Do not use any real operating-system logo, product name, system font, or dialog design. No Windows, no Defender, no antivirus scanner, no gray system dialog, no browser security interstitial, and no other real warning.
+- Title bars may use fake program names that belong to TaskMonster, such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`. They must not name real software.
+- Copy is about focus and procrastination. Harsh lines may be blunt about time, effort, and opportunity. They must not claim the real computer, files, or accounts are at risk. They must not say the machine is infected, that files will be deleted, that an account is locked, or that the user must call a number, click a link, or install anything.
 - Every pop-up has a close control that works without ending the focus session.
 - Pop-ups do not trap keyboard focus and do not block the page's own buttons, links, or form fields.
 - The count is capped. Pop-ups stop multiplying at that cap.
-- All pop-ups are removed when the tab is classified as work, the focus phase ends, or the user turns the setting off.
+- All pop-ups are removed when the tab is classified as work, focus is paused, the focus phase ends, or the user turns the setting off.
 - Implementation uses in-page DOM inside the closed Shadow DOM. It does not use `window.alert`, `window.confirm`, or `chrome.notifications` styled like an operating-system or security alert.
 
 ## Permissions

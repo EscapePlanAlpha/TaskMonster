@@ -1,3 +1,9 @@
+(() => {
+if (globalThis.__taskMonsterDialogueBooted) {
+  return;
+}
+globalThis.__taskMonsterDialogueBooted = true;
+
 const MESSAGE_DIALOGUE = "dialogue";
 const MESSAGE_GET_STATE = "getState";
 const MESSAGE_MARK_WORK = "markWork";
@@ -10,6 +16,8 @@ const PUPIL = "#2a1d22";
 const BLUSH = "#e85a84";
 
 let host = null;
+let panel = null;
+let sprayLayer = null;
 let actor = null;
 let lineEl = null;
 let button = null;
@@ -37,6 +45,9 @@ function typewrite(text) {
 }
 
 function hide() {
+  if (globalThis.TaskMonsterSpray) {
+    globalThis.TaskMonsterSpray.setActive(sprayLayer, false, []);
+  }
   if (typeTimer != null) {
     clearTimeout(typeTimer);
     typeTimer = null;
@@ -45,6 +56,8 @@ function hide() {
     host.remove();
   }
   host = null;
+  panel = null;
+  sprayLayer = null;
   actor = null;
   lineEl = null;
   button = null;
@@ -187,11 +200,12 @@ function ensure() {
     "  left: 0;",
     "  right: 0;",
     "  bottom: 16px;",
-    "  z-index: 2147483646;",
+    "  z-index: 2147483647;",
     "  display: flex;",
     "  justify-content: center;",
     "  pointer-events: none;",
     "}",
+    ".panel.is-hidden { display: none; }",
     ".panel {",
     "  pointer-events: auto;",
     "  display: flex;",
@@ -232,6 +246,71 @@ function ensure() {
     ".annoyed .face-annoyed { opacity: 1; }",
     ".talking .mouth-shut { animation: mouth-shut 0.16s steps(1, end) infinite; }",
     ".talking .mouth-open { animation: mouth-open 0.16s steps(1, end) infinite; }",
+    ".spray-layer {",
+    "  position: fixed;",
+    "  inset: 0;",
+    "  z-index: 2147483645;",
+    "  pointer-events: none;",
+    "  font-family: \"TaskMonsterPixel\", monospace;",
+    "}",
+    ".spray-card {",
+    "  position: absolute;",
+    "  width: 268px;",
+    "  padding: 0;",
+    "  background: #140018;",
+    "  color: #f3fff6;",
+    "  border: 4px solid #39ff14;",
+    "  box-shadow: 6px 6px 0 #ff2bd6;",
+    "  pointer-events: auto;",
+    "  font-size: 12px;",
+    "  line-height: 1.45;",
+    "  image-rendering: pixelated;",
+    "  animation: spray-glitch 2.6s steps(1, end) infinite;",
+    "}",
+    ".spray-card[data-tone='1'] {",
+    "  border-color: #5ef2ff;",
+    "  box-shadow: 6px 6px 0 #39ff14;",
+    "}",
+    ".spray-card[data-tone='2'] {",
+    "  border-color: #ffe14a;",
+    "  box-shadow: 6px 6px 0 #ff2bd6;",
+    "}",
+    ".spray-card .titlebar {",
+    "  display: flex;",
+    "  align-items: center;",
+    "  gap: 6px;",
+    "  padding: 4px;",
+    "  background: #ff2bd6;",
+    "  color: #140018;",
+    "}",
+    ".spray-card[data-tone='1'] .titlebar { background: #5ef2ff; }",
+    ".spray-card[data-tone='2'] .titlebar { background: #ffe14a; }",
+    ".spray-icon {",
+    "  width: 28px;",
+    "  height: 28px;",
+    "  flex: none;",
+    "  image-rendering: pixelated;",
+    "  shape-rendering: crispEdges;",
+    "  background: #140018;",
+    "}",
+    ".spray-title {",
+    "  flex: 1;",
+    "  min-width: 0;",
+    "  font-size: 11px;",
+    "  line-height: 1.2;",
+    "}",
+    ".spray-card .spray-copy { margin: 0; padding: 10px 8px 12px; }",
+    ".spray-card .spray-close {",
+    "  margin: 0;",
+    "  border: 3px solid #140018;",
+    "  background: #39ff14;",
+    "  color: #140018;",
+    "  box-shadow: none;",
+    "  font-size: 10px;",
+    "  line-height: 1.2;",
+    "  padding: 3px 4px;",
+    "  cursor: pointer;",
+    "}",
     ".copy { flex: 1; min-width: 0; }",
     ".line {",
     "  margin: 0;",
@@ -267,12 +346,21 @@ function ensure() {
     "  0%, 49% { opacity: 1; }",
     "  50%, 100% { opacity: 0; }",
     "}",
+    "@keyframes spray-glitch {",
+    "  0%, 78%, 100% { transform: translate(0, 0); }",
+    "  82% { transform: translate(-2px, 0); }",
+    "  86% { transform: translate(2px, 1px); }",
+    "  90% { transform: translate(-1px, -1px); }",
+    "  94% { transform: translate(1px, 0); }",
+    "}",
   ].join("\n");
 
   const anchor = document.createElement("div");
   anchor.className = "anchor";
-  const panel = document.createElement("div");
+  panel = document.createElement("div");
   panel.className = "panel";
+  sprayLayer = document.createElement("div");
+  sprayLayer.className = "spray-layer";
   actor = document.createElement("div");
   actor.className = "actor";
   const sprite = svgEl("svg", {
@@ -304,23 +392,34 @@ function ensure() {
   copy.append(lineEl, button);
   panel.append(actor, copy);
   anchor.append(panel);
-  shadow.append(style, anchor);
+  shadow.append(style, sprayLayer, anchor);
   document.documentElement.append(host);
 }
 
 function show(message) {
-  if (!message || !message.visible) {
+  const sprayActive = Boolean(message && message.sprayActive);
+  const dialogueOn = Boolean(message && message.visible);
+  if (!dialogueOn && !sprayActive) {
     hide();
     return;
   }
   ensure();
-  actor.classList.toggle("annoyed", message.classification === "non-work");
-  if (message.line !== lastLine) {
-    lastLine = message.line || "";
-    typewrite(lastLine);
+  panel.classList.toggle("is-hidden", !dialogueOn);
+  if (dialogueOn) {
+    actor.classList.toggle("annoyed", message.classification === "non-work");
+    if (message.line !== lastLine) {
+      lastLine = message.line || "";
+      typewrite(lastLine);
+    }
+    button.hidden = false;
+    button.disabled = message.classification !== "non-work";
+  } else {
+    lastLine = "";
+    actor.classList.remove("talking");
   }
-  button.hidden = false;
-  button.disabled = message.classification !== "non-work";
+  if (globalThis.TaskMonsterSpray) {
+    globalThis.TaskMonsterSpray.setActive(sprayLayer, sprayActive, message.sprayLines || []);
+  }
 }
 
 chrome.runtime.onMessage.addListener((message) => {
@@ -337,3 +436,4 @@ chrome.runtime.sendMessage({ type: MESSAGE_GET_STATE }, (response) => {
     show(response);
   }
 });
+})();

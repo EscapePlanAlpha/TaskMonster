@@ -1,4 +1,5 @@
 import { MESSAGE } from "../shared/schema.js";
+import { parseDomainText } from "../shared/settings.js";
 import { remainingMs } from "../shared/timer.js";
 
 const phaseEl = document.querySelector("#phase");
@@ -8,6 +9,19 @@ const classificationEl = document.querySelector("#classification");
 const startButton = document.querySelector("#start");
 const pauseButton = document.querySelector("#pause");
 const resetButton = document.querySelector("#reset");
+const settingsForm = document.querySelector("#settings");
+const workDomainsField = document.querySelector("#work-domains");
+const nonWorkDomainsField = document.querySelector("#non-work-domains");
+const focusMinutesField = document.querySelector("#focus-minutes");
+const breakMinutesField = document.querySelector("#break-minutes");
+const toxicityField = document.querySelector("#toxicity");
+const toxicityLabel = document.querySelector("#toxicity-label");
+const muteField = document.querySelector("#mute");
+const cleanLanguageField = document.querySelector("#clean-language");
+const sprayField = document.querySelector("#spray");
+const saveStatus = document.querySelector("#save-status");
+
+const TOXICITY_LABELS = { 1: "Gentle", 2: "Medium", 3: "Harsh" };
 
 let snapshot = null;
 let zeroCheckFor = null;
@@ -27,6 +41,27 @@ function statusText(timer) {
     return "Paused";
   }
   return "Ready";
+}
+
+function toxicityName(level) {
+  return TOXICITY_LABELS[Number(level)] || TOXICITY_LABELS[1];
+}
+
+function fillSettings(settings, force) {
+  const editing = !force && settingsForm.contains(document.activeElement);
+  if (!settings || editing) {
+    toxicityLabel.textContent = toxicityName(toxicityField.value);
+    return;
+  }
+  workDomainsField.value = (settings.workDomains || []).join("\n");
+  nonWorkDomainsField.value = (settings.nonWorkDomains || []).join("\n");
+  focusMinutesField.value = settings.focusDurationMinutes;
+  breakMinutesField.value = settings.breakDurationMinutes;
+  toxicityField.value = settings.toxicityLevel;
+  toxicityLabel.textContent = toxicityName(settings.toxicityLevel);
+  muteField.checked = settings.muted === true;
+  cleanLanguageField.checked = settings.cleanLanguage === true;
+  sprayField.checked = settings.sprayBottleEnabled === true;
 }
 
 function paint() {
@@ -61,6 +96,7 @@ async function send(type) {
     settings: response.settings,
     classification: response.classification || null,
   };
+  fillSettings(response.settings);
   paint();
 }
 
@@ -74,6 +110,40 @@ pauseButton.addEventListener("click", () => {
 
 resetButton.addEventListener("click", () => {
   send(MESSAGE.RESET);
+});
+
+toxicityField.addEventListener("input", () => {
+  toxicityLabel.textContent = toxicityName(toxicityField.value);
+});
+
+settingsForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  saveStatus.textContent = "Saving...";
+  const response = await chrome.runtime.sendMessage({
+    type: MESSAGE.UPDATE_SETTINGS,
+    settings: {
+      workDomains: parseDomainText(workDomainsField.value),
+      nonWorkDomains: parseDomainText(nonWorkDomainsField.value),
+      focusDurationMinutes: focusMinutesField.value,
+      breakDurationMinutes: breakMinutesField.value,
+      toxicityLevel: toxicityField.value,
+      muted: muteField.checked,
+      cleanLanguage: cleanLanguageField.checked,
+      sprayBottleEnabled: sprayField.checked,
+    },
+  });
+  if (!response || !response.ok || !response.settings) {
+    saveStatus.textContent = "Could not save settings.";
+    return;
+  }
+  snapshot = {
+    timer: response.timer,
+    settings: response.settings,
+    classification: response.classification || null,
+  };
+  fillSettings(response.settings, true);
+  paint();
+  saveStatus.textContent = "Saved.";
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {

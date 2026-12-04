@@ -55,10 +55,10 @@ Follow [security.md](security.md).
 
 ## Spray Bottle Mode
 
-Optional setting, default off. During focus, on a non-work tab, cartoon joke pop-ups appear on the page and multiply over time up to a hard cap.
+Optional setting, default off. During focus, on a non-work tab, retro-inspired fake virus windows appear on the page and multiply over time up to a hard cap. The content script paces them with short timeouts. The service worker only turns the effect on or off.
 
-- They must look obviously like a joke. Cartoon styling only. Never imitate real operating-system, Windows dialog, antivirus, or browser-security styling.
-- Joke "virus" wording about productivity or focus is allowed. Examples: "Your productivity is infected!", "Focus.exe has stopped working".
+- They must look obviously like TaskMonster: chunky pixel windows, neon colors, the monster icon, a slight glitch or shake, and titles such as `TASKMONSTER.EXE` or `LOCK_IN_NOW.EXE`.
+- Never imitate a real operating system, Windows dialog, Defender, antivirus scanner, system font, or browser-security warning. No real product names or logos.
 - Never claim the real computer, files, or accounts are at risk. Do not say the machine is infected, that files will be deleted, that an account is locked, or that the user must call a number, click a link, or install anything.
 - Each pop-up is closeable.
 - They do not trap focus and they do not block the page's own controls.
